@@ -7,7 +7,6 @@ import { ScheduleLines } from "./components/ScheduleLines";
 import { useAppSelector, useAppDispatch } from "./store/hooks";
 import {
   selectPilots,
-  selectDaySchedules,
   selectActivePilot,
 } from "./store/selectors";
 import {
@@ -19,9 +18,8 @@ import type { LineType } from "./types";
 
 function App() {
   const dispatch = useAppDispatch();
-  const pilots = useAppSelector(selectPilots);
-  const daySchedules = useAppSelector(selectDaySchedules);
-  const activePilot = useAppSelector(selectActivePilot);
+  const pilots = useAppSelector(selectPilots); // Only needed for drag handler
+  const activePilot = useAppSelector(selectActivePilot); // Only needed for drag overlay
 
   const handleDragStart = useCallback(
     (event: DragStartEvent) => {
@@ -73,8 +71,8 @@ function App() {
           overflow: "hidden",
         }}
       >
-        <PilotList pilots={pilots} daySchedules={daySchedules} />
-        <ScheduleLines daySchedules={daySchedules} pilots={pilots} onAddLine={handleAddLine} />
+        <PilotList />
+        <ScheduleLines onAddLine={handleAddLine} />
       </Box>
       <DragOverlay>
         {activePilot ? (

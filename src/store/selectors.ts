@@ -1,42 +1,45 @@
 import { createSelector } from '@reduxjs/toolkit'
 import type { RootState } from './store'
 
-// Base selector - select entire app state to force rerenders
-const selectAppState = (state: RootState) => state.app
+// Granular base selectors - each selects only its specific part of state
+// This ensures components only rerender when their specific data changes
+const selectPilotsState = (state: RootState) => state.app.pilots
+const selectDaySchedulesState = (state: RootState) => state.app.daySchedules
+const selectActiveIdState = (state: RootState) => state.app.activeId
 
-// Memoized selectors - these will cause rerenders when any part of app state changes
+// Memoized selectors - these will only cause rerenders when their specific part changes
 export const selectPilots = createSelector(
-  [selectAppState],
-  (appState) => appState.pilots
+  [selectPilotsState],
+  (pilots) => pilots
 )
 
 export const selectDaySchedules = createSelector(
-  [selectAppState],
-  (appState) => appState.daySchedules
+  [selectDaySchedulesState],
+  (daySchedules) => daySchedules
 )
 
 export const selectActiveId = createSelector(
-  [selectAppState],
-  (appState) => appState.activeId
+  [selectActiveIdState],
+  (activeId) => activeId
 )
 
 export const selectActivePilot = createSelector(
-  [selectAppState],
-  (appState) => {
-    if (!appState.activeId) return null
-    return appState.pilots.find((p) => p.id === appState.activeId) || null
+  [selectPilotsState, selectActiveIdState],
+  (pilots, activeId) => {
+    if (!activeId) return null
+    return pilots.find((p) => p.id === activeId) || null
   }
 )
 
 // Selector factories for specific items
 export const selectDayScheduleByIndex = (index: number) =>
-  createSelector([selectAppState], (appState) => {
-    return appState.daySchedules[index] || null
+  createSelector([selectDaySchedulesState], (daySchedules) => {
+    return daySchedules[index] || null
   })
 
 export const selectLineById = (lineId: string) =>
-  createSelector([selectAppState], (appState) => {
-    for (const daySchedule of appState.daySchedules) {
+  createSelector([selectDaySchedulesState], (daySchedules) => {
+    for (const daySchedule of daySchedules) {
       const line = daySchedule.lines.find((l) => l.id === lineId)
       if (line) return line
     }

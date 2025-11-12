@@ -2,7 +2,9 @@ import { memo, useState, useMemo } from 'react'
 import { Box, Button, TextField } from '@mui/material'
 import { useDraggable } from '@dnd-kit/core'
 import { CSS } from '@dnd-kit/utilities'
-import type { Pilot, DaySchedule } from '../types'
+import { useAppSelector } from '../store/hooks'
+import { selectPilots } from '../store/selectors'
+import type { Pilot } from '../types'
 
 interface PilotItemProps {
   pilot: Pilot
@@ -53,12 +55,10 @@ const PilotItem = memo(function PilotItem({ pilot }: PilotItemProps) {
   )
 })
 
-interface PilotListProps {
-  pilots: Pilot[]
-  daySchedules: DaySchedule[] // Passed as prop to force rerenders
-}
-
-export const PilotList = memo(function PilotList({ pilots }: PilotListProps) {
+// PilotList now subscribes directly to pilots selector
+// This means it will ONLY rerender when pilots change, not when schedules change
+export const PilotList = memo(function PilotList() {
+  const pilots = useAppSelector(selectPilots)
   const [searchQuery, setSearchQuery] = useState('')
 
   const filteredPilots = useMemo(() => {
