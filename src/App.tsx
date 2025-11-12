@@ -5,22 +5,14 @@ import type { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
 import { PilotList } from "./components/PilotList";
 import { ScheduleLines } from "./components/ScheduleLines";
 import { useAppSelector, useAppDispatch } from "./store/hooks";
-import {
-  selectPilots,
-  selectDaySchedules,
-  selectActivePilot,
-} from "./store/selectors";
-import {
-  setActiveId,
-  addLine,
-  movePilotToLine,
-} from "./store/slices/appSlice";
-import type { LineType } from "./types";
+import { selectActivePilot, selectAppState } from "./store/selectors";
+import { setActiveId, movePilotToLine } from "./store/slices/appSlice";
 
 function App() {
   const dispatch = useAppDispatch();
-  const pilots = useAppSelector(selectPilots);
-  const daySchedules = useAppSelector(selectDaySchedules);
+
+  // !! Subscribing to the entire state at the parent level !!
+  const appState = useAppSelector(selectAppState);
   const activePilot = useAppSelector(selectActivePilot);
 
   const handleDragStart = useCallback(
@@ -40,21 +32,10 @@ function App() {
       const pilotId = active.id as string;
       const lineId = over.id as string;
 
-      // Find the pilot being dragged
-      const pilot = pilots.find((p) => p.id === pilotId);
-      if (!pilot) return;
-
       // Check if dropping on a line
       if (lineId.startsWith("line-")) {
-        dispatch(movePilotToLine({ pilotId, lineId, pilot }));
+        dispatch(movePilotToLine({ pilotId, lineId }));
       }
-    },
-    [dispatch, pilots]
-  );
-
-  const handleAddLine = useCallback(
-    (dayIndex: number, type: LineType) => {
-      dispatch(addLine({ dayIndex, type }));
     },
     [dispatch]
   );
@@ -73,8 +54,8 @@ function App() {
           overflow: "hidden",
         }}
       >
-        <PilotList pilots={pilots} daySchedules={daySchedules} />
-        <ScheduleLines daySchedules={daySchedules} pilots={pilots} onAddLine={handleAddLine} />
+        <PilotList />
+        <ScheduleLines daySchedules={appState.daySchedules} />
       </Box>
       <DragOverlay>
         {activePilot ? (

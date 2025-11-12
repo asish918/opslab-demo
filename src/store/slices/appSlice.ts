@@ -33,6 +33,7 @@ interface AppState {
   daySchedules: DaySchedule[]
   activeId: string | null
   lineIdCounter: number
+  appliedSearchQuery: string
 }
 
 const weekDates = getWeekDates()
@@ -46,6 +47,7 @@ const initialState: AppState = {
   })),
   activeId: null,
   lineIdCounter: 1,
+  appliedSearchQuery: '',
 }
 
 export const appSlice = createSlice({
@@ -79,9 +81,13 @@ export const appSlice = createSlice({
     },
     movePilotToLine: (
       state,
-      action: PayloadAction<{ pilotId: string; lineId: string; pilot: Pilot }>
+      action: PayloadAction<{ pilotId: string; lineId: string }>
     ) => {
-      const { pilotId, lineId, pilot } = action.payload
+      const { pilotId, lineId } = action.payload
+
+      // Find the pilot being dragged
+      const pilot = state.pilots.find((p) => p.id === pilotId)
+      if (!pilot) return
 
       // Find which day contains the target line
       const dayIndex = state.daySchedules.findIndex((daySchedule) =>
@@ -146,6 +152,9 @@ export const appSlice = createSlice({
         return line
       })
     },
+    setAppliedSearchQuery: (state, action: PayloadAction<string>) => {
+      state.appliedSearchQuery = action.payload
+    },
   },
 })
 
@@ -156,6 +165,7 @@ export const {
   addLine,
   movePilotToLine,
   updatePilotFields,
+  setAppliedSearchQuery,
 } = appSlice.actions
 export default appSlice.reducer
 

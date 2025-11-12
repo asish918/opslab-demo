@@ -1,22 +1,22 @@
-import { memo, useCallback } from "react";
+import { useCallback } from "react";
 import { Box, Paper, Typography } from "@mui/material";
 import { useDroppable } from "@dnd-kit/core";
-import type { ScheduleLine, DaySchedule, LineType, Pilot } from "../types";
+import type { ScheduleLine, DaySchedule, LineType } from "../types";
 import { LINE_TYPE_COLORS } from "../types";
 import { PilotItem } from "./PilotItem";
 import { AddLineMenu } from "./AddLineMenu";
+import { addLine } from "../store/slices/appSlice";
+import { useAppDispatch } from "../store/hooks";
 
 interface ScheduleLinesProps {
   daySchedules: DaySchedule[];
-  pilots: Pilot[];
-  onAddLine: (dayIndex: number, type: LineType) => void;
 }
 
 interface LineProps {
   line: ScheduleLine;
 }
 
-const Line = memo(function Line({ line }: LineProps) {
+const Line = function Line({ line }: LineProps) {
   const { setNodeRef, isOver } = useDroppable({
     id: line.id,
     data: {
@@ -82,24 +82,23 @@ const Line = memo(function Line({ line }: LineProps) {
       </Box>
     </Paper>
   );
-});
+};
 
 interface DayColumnProps {
   daySchedule: DaySchedule;
   dayIndex: number;
-  onAddLine: (dayIndex: number, type: LineType) => void;
 }
 
-const DayColumn = memo(function DayColumn({
+const DayColumn = function DayColumn({
   daySchedule,
   dayIndex,
-  onAddLine,
 }: DayColumnProps) {
+  const dispatch = useAppDispatch();
   const handleAddLine = useCallback(
     (type: LineType) => {
-      onAddLine(dayIndex, type);
+      dispatch(addLine({ dayIndex, type }));
     },
-    [onAddLine, dayIndex]
+    [dispatch, dayIndex]
   );
   return (
     <Box
@@ -139,12 +138,10 @@ const DayColumn = memo(function DayColumn({
       </Box>
     </Box>
   );
-});
+};
 
-export const ScheduleLines = memo(function ScheduleLines({
+export const ScheduleLines = function ScheduleLines({
   daySchedules,
-  pilots: _pilots, // Passed as prop to force rerenders
-  onAddLine,
 }: ScheduleLinesProps) {
   return (
     <Box
@@ -161,9 +158,8 @@ export const ScheduleLines = memo(function ScheduleLines({
           key={daySchedule.day}
           daySchedule={daySchedule}
           dayIndex={index}
-          onAddLine={onAddLine}
         />
       ))}
     </Box>
   );
-});
+};

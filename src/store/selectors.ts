@@ -1,10 +1,7 @@
 import { createSelector } from '@reduxjs/toolkit'
 import type { RootState } from './store'
 
-// Base selector - select entire app state to force rerenders
-const selectAppState = (state: RootState) => state.app
-
-// Memoized selectors - these will cause rerenders when any part of app state changes
+export const selectAppState = (state: RootState) => state.app
 export const selectPilots = createSelector(
   [selectAppState],
   (appState) => appState.pilots
@@ -28,7 +25,6 @@ export const selectActivePilot = createSelector(
   }
 )
 
-// Selector factories for specific items
 export const selectDayScheduleByIndex = (index: number) =>
   createSelector([selectAppState], (appState) => {
     return appState.daySchedules[index] || null
@@ -43,3 +39,15 @@ export const selectLineById = (lineId: string) =>
     return null
   })
 
+
+// The .filter() method always returns a new array reference, 
+// so the selector will always return a new array reference, causing a rerender
+export const selectFilteredPilots = (state: RootState) => {
+  const pilots = state.app.pilots
+  const searchQuery = state.app.appliedSearchQuery
+  if (!searchQuery.trim()) {
+    return pilots
+  }
+  const query = searchQuery.toLowerCase()
+  return pilots.filter((pilot) => pilot.name.toLowerCase().includes(query))
+}
