@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { memo, useState } from "react";
 import { Box, Button, TextField } from "@mui/material";
 import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
@@ -11,7 +11,7 @@ interface PilotItemProps {
   pilot: Pilot;
 }
 
-const PilotItem = function PilotItem({ pilot }: PilotItemProps) {
+const PilotItem = memo(function PilotItem({ pilot }: PilotItemProps) {
   const { attributes, listeners, setNodeRef, transform, isDragging } =
     useDraggable({
       id: pilot.id,
@@ -55,16 +55,70 @@ const PilotItem = function PilotItem({ pilot }: PilotItemProps) {
       <span>{pilot.name}</span>
     </Button>
   );
-};
+});
 
-export const PilotList = () => {
+const SearchBar = memo(function SearchBar() {
   const dispatch = useAppDispatch();
   const [searchInput, setSearchInput] = useState("");
-  const filteredPilots = useAppSelector(selectFilteredPilots);
 
   const handleSearch = () => {
     dispatch(setAppliedSearchQuery(searchInput));
   };
+
+  return (
+    <Box sx={{ display: "flex", gap: "8px", marginBottom: "16px" }}>
+      <TextField
+        placeholder="Search pilots..."
+        value={searchInput}
+        onChange={(e) => setSearchInput(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            handleSearch();
+          }
+        }}
+        sx={{
+          flex: 1,
+          "& .MuiOutlinedInput-root": {
+            backgroundColor: "#303030",
+            color: "white",
+            "& fieldset": {
+              borderColor: "#616161",
+            },
+            "&:hover fieldset": {
+              borderColor: "#9e9e9e",
+            },
+            "&.Mui-focused fieldset": {
+              borderColor: "#9c27b0",
+            },
+          },
+          "& .MuiInputBase-input": {
+            color: "white",
+          },
+          "& .MuiInputBase-input::placeholder": {
+            color: "#9e9e9e",
+            opacity: 1,
+          },
+        }}
+      />
+      <Button
+        variant="contained"
+        onClick={handleSearch}
+        sx={{
+          backgroundColor: "#616161",
+          color: "white",
+          "&:hover": {
+            backgroundColor: "#757575",
+          },
+        }}
+      >
+        Search
+      </Button>
+    </Box>
+  );
+});
+
+export const PilotList = () => {
+  const filteredPilots = useAppSelector(selectFilteredPilots);
 
   return (
     <Box
@@ -78,54 +132,7 @@ export const PilotList = () => {
         borderRight: "1px solid #616161",
       }}
     >
-      <Box sx={{ display: "flex", gap: "8px", marginBottom: "16px" }}>
-        <TextField
-          placeholder="Search pilots..."
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              handleSearch();
-            }
-          }}
-          sx={{
-            flex: 1,
-            "& .MuiOutlinedInput-root": {
-              backgroundColor: "#303030",
-              color: "white",
-              "& fieldset": {
-                borderColor: "#616161",
-              },
-              "&:hover fieldset": {
-                borderColor: "#9e9e9e",
-              },
-              "&.Mui-focused fieldset": {
-                borderColor: "#9c27b0",
-              },
-            },
-            "& .MuiInputBase-input": {
-              color: "white",
-            },
-            "& .MuiInputBase-input::placeholder": {
-              color: "#9e9e9e",
-              opacity: 1,
-            },
-          }}
-        />
-        <Button
-          variant="contained"
-          onClick={handleSearch}
-          sx={{
-            backgroundColor: "#616161",
-            color: "white",
-            "&:hover": {
-              backgroundColor: "#757575",
-            },
-          }}
-        >
-          Search
-        </Button>
-      </Box>
+      <SearchBar />
       <Box
         sx={{
           flex: 1,

@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { memo, useCallback } from "react";
 import { Box, Paper, Typography } from "@mui/material";
 import { useDroppable } from "@dnd-kit/core";
 import type { ScheduleLine, DaySchedule, LineType } from "../types";
@@ -6,11 +6,8 @@ import { LINE_TYPE_COLORS } from "../types";
 import { PilotItem } from "./PilotItem";
 import { AddLineMenu } from "./AddLineMenu";
 import { addLine } from "../store/slices/appSlice";
-import { useAppDispatch } from "../store/hooks";
-
-interface ScheduleLinesProps {
-  daySchedules: DaySchedule[];
-}
+import { useAppDispatch, useAppSelector } from "../store/hooks";
+import { selectDaySchedules } from "../store/selectors";
 
 interface LineProps {
   line: ScheduleLine;
@@ -140,9 +137,9 @@ const DayColumn = function DayColumn({
   );
 };
 
-export const ScheduleLines = function ScheduleLines({
-  daySchedules,
-}: ScheduleLinesProps) {
+// Making the Selector specific to the component and bringing it down
+export const ScheduleLines = function ScheduleLines() {
+  const daySchedules = useAppSelector(selectDaySchedules);
   return (
     <Box
       sx={{
