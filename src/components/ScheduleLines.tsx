@@ -86,7 +86,7 @@ interface DayColumnProps {
   dayIndex: number;
 }
 
-const DayColumn = function DayColumn({
+const DayColumn = memo(function DayColumn({
   daySchedule,
   dayIndex,
 }: DayColumnProps) {
@@ -135,7 +135,7 @@ const DayColumn = function DayColumn({
       </Box>
     </Box>
   );
-};
+});
 
 // Making the Selector specific to the component and bringing it down
 export const ScheduleLines = function ScheduleLines() {
