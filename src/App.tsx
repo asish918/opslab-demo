@@ -5,15 +5,17 @@ import type { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
 import { PilotList } from "./components/PilotList";
 import { ScheduleLines } from "./components/ScheduleLines";
 import { useAppSelector, useAppDispatch } from "./store/hooks";
-import { selectActivePilot, selectAppState } from "./store/selectors";
-import { setActiveId, movePilotToLine } from "./store/slices/appSlice";
+import {
+  selectActivePilot,
+} from "./store/selectors";
+import {
+  setActiveId,
+  movePilotToLine,
+} from "./store/slices/appSlice";
 
 function App() {
   const dispatch = useAppDispatch();
-
-  // !! Subscribing to the entire state at the parent level !!
-  const appState = useAppSelector(selectAppState);
-  const activePilot = useAppSelector(selectActivePilot);
+  const activePilot = useAppSelector(selectActivePilot); // Only needed for drag overlay
 
   const handleDragStart = useCallback(
     (event: DragStartEvent) => {
@@ -55,7 +57,7 @@ function App() {
         }}
       >
         <PilotList />
-        <ScheduleLines daySchedules={appState.daySchedules} />
+        <ScheduleLines />
       </Box>
       <DragOverlay>
         {activePilot ? (

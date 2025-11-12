@@ -1,22 +1,19 @@
-import { useCallback } from "react";
+import { memo, useCallback } from "react";
 import { Box, Paper, Typography } from "@mui/material";
 import { useDroppable } from "@dnd-kit/core";
+import { useAppSelector, useAppDispatch } from "../store/hooks";
+import { selectDaySchedules } from "../store/selectors";
 import type { ScheduleLine, DaySchedule, LineType } from "../types";
 import { LINE_TYPE_COLORS } from "../types";
 import { PilotItem } from "./PilotItem";
 import { AddLineMenu } from "./AddLineMenu";
 import { addLine } from "../store/slices/appSlice";
-import { useAppDispatch } from "../store/hooks";
-
-interface ScheduleLinesProps {
-  daySchedules: DaySchedule[];
-}
 
 interface LineProps {
   line: ScheduleLine;
 }
 
-const Line = function Line({ line }: LineProps) {
+const Line = memo(function Line({ line }: LineProps) {
   const { setNodeRef, isOver } = useDroppable({
     id: line.id,
     data: {
@@ -82,14 +79,14 @@ const Line = function Line({ line }: LineProps) {
       </Box>
     </Paper>
   );
-};
+});
 
 interface DayColumnProps {
   daySchedule: DaySchedule;
   dayIndex: number;
 }
 
-const DayColumn = function DayColumn({
+const DayColumn = memo(function DayColumn({
   daySchedule,
   dayIndex,
 }: DayColumnProps) {
@@ -138,11 +135,12 @@ const DayColumn = function DayColumn({
       </Box>
     </Box>
   );
-};
+});
 
-export const ScheduleLines = function ScheduleLines({
-  daySchedules,
-}: ScheduleLinesProps) {
+// ScheduleLines now subscribes directly to daySchedules selector
+// This means it will ONLY rerender when schedules change, not when pilots change
+export const ScheduleLines = memo(function ScheduleLines() {
+  const daySchedules = useAppSelector(selectDaySchedules);
   return (
     <Box
       sx={{
@@ -162,4 +160,4 @@ export const ScheduleLines = function ScheduleLines({
       ))}
     </Box>
   );
-};
+});

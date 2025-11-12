@@ -1,17 +1,17 @@
-import { useState } from "react";
-import { Box, Button, TextField } from "@mui/material";
-import { useDraggable } from "@dnd-kit/core";
-import { CSS } from "@dnd-kit/utilities";
-import { useAppSelector, useAppDispatch } from "../store/hooks";
-import { selectFilteredPilots } from "../store/selectors";
-import { setAppliedSearchQuery } from "../store/slices/appSlice";
-import type { Pilot } from "../types";
+import { memo, useState } from 'react'
+import { Box, Button, TextField } from '@mui/material'
+import { useDraggable } from '@dnd-kit/core'
+import { CSS } from '@dnd-kit/utilities'
+import { useAppSelector, useAppDispatch } from '../store/hooks'
+import { selectFilteredPilots } from '../store/selectors'
+import { setAppliedSearchQuery } from '../store/slices/appSlice'
+import type { Pilot } from '../types'
 
 interface PilotItemProps {
-  pilot: Pilot;
+  pilot: Pilot
 }
 
-const PilotItem = function PilotItem({ pilot }: PilotItemProps) {
+const PilotItem = memo(function PilotItem({ pilot }: PilotItemProps) {
   const { attributes, listeners, setNodeRef, transform, isDragging } =
     useDraggable({
       id: pilot.id,
@@ -54,17 +54,19 @@ const PilotItem = function PilotItem({ pilot }: PilotItemProps) {
     >
       <span>{pilot.name}</span>
     </Button>
-  );
-};
+  )
+})
 
-export const PilotList = () => {
-  const dispatch = useAppDispatch();
-  const [searchInput, setSearchInput] = useState("");
-  const filteredPilots = useAppSelector(selectFilteredPilots);
+// PilotList now subscribes directly to filtered pilots selector
+// This means it will ONLY rerender when pilots or search query changes, not when schedules change
+export const PilotList = memo(function PilotList() {
+  const dispatch = useAppDispatch()
+  const [searchInput, setSearchInput] = useState("")
+  const filteredPilots = useAppSelector(selectFilteredPilots)
 
   const handleSearch = () => {
-    dispatch(setAppliedSearchQuery(searchInput));
-  };
+    dispatch(setAppliedSearchQuery(searchInput))
+  }
 
   return (
     <Box
@@ -137,5 +139,5 @@ export const PilotList = () => {
         ))}
       </Box>
     </Box>
-  );
-};
+  )
+})
