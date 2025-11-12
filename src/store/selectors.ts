@@ -39,15 +39,14 @@ export const selectLineById = (lineId: string) =>
     return null
   })
 
+export const selectAppliedSearchQuery = createSelector(
+  [selectAppState],
+  (appState) => appState.appliedSearchQuery
+)
 
-// The .filter() method always returns a new array reference, 
-// so the selector will always return a new array reference, causing a rerender
-export const selectFilteredPilots = (state: RootState) => {
-  const pilots = state.app.pilots
-  const searchQuery = state.app.appliedSearchQuery
-  if (!searchQuery.trim()) {
-    return pilots
-  }
-  const query = searchQuery.toLowerCase()
-  return pilots.filter((pilot) => pilot.name.toLowerCase().includes(query))
-}
+// Memoised selector that filters the pilots based on the search query
+// Caches the result of the filter operation and returns a new array reference only if the result actually changes
+export const selectFilteredPilots = createSelector([selectPilots, selectAppliedSearchQuery], (pilots, searchQuery) => {
+  const query = searchQuery.toLowerCase();
+  return pilots.filter((pilot) => pilot.name.toLowerCase().includes(query));
+});

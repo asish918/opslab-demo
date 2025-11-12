@@ -3,16 +3,19 @@ import { Box, Paper, Typography } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import type { LineType } from "../types";
 import { LINE_TYPE_COLORS } from "../types";
+import { useAppDispatch } from "../store/hooks";
+import { addLine } from "../store/slices/appSlice";
 
 interface AddLineMenuProps {
-  onAddLine: (type: LineType) => void;
+  dayIndex: number;
 }
 
 const LINE_TYPES: LineType[] = ["Fly", "Sim", "Duty", "Ground"];
 
 export const AddLineMenu = memo(function AddLineMenu({
-  onAddLine,
+  dayIndex,
 }: AddLineMenuProps) {
+  const dispatch = useAppDispatch();
   const [isHovered, setIsHovered] = useState(false);
 
   const handleMouseEnter = useCallback(() => {
@@ -25,10 +28,10 @@ export const AddLineMenu = memo(function AddLineMenu({
 
   const handleLineClick = useCallback(
     (type: LineType) => {
-      onAddLine(type);
+      dispatch(addLine({ dayIndex, type }));
       setIsHovered(false);
     },
-    [onAddLine]
+    [dispatch, dayIndex]
   );
 
   return (

@@ -2,6 +2,7 @@ import { memo, useState } from "react";
 import { Box, Button, TextField } from "@mui/material";
 import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
+import { shallowEqual } from "react-redux";
 import { useAppSelector, useAppDispatch } from "../store/hooks";
 import { selectFilteredPilots } from "../store/selectors";
 import { setAppliedSearchQuery } from "../store/slices/appSlice";
@@ -118,7 +119,7 @@ const SearchBar = memo(function SearchBar() {
 });
 
 export const PilotList = () => {
-  const filteredPilots = useAppSelector(selectFilteredPilots);
+  const filteredPilots = useAppSelector(selectFilteredPilots, shallowEqual);
 
   return (
     <Box

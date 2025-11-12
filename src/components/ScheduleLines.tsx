@@ -1,13 +1,12 @@
-import { memo, useCallback } from "react";
+import { memo } from "react";
 import { Box, Paper, Typography } from "@mui/material";
 import { useDroppable } from "@dnd-kit/core";
-import type { ScheduleLine, DaySchedule, LineType } from "../types";
+import type { ScheduleLine, DaySchedule } from "../types";
 import { LINE_TYPE_COLORS } from "../types";
 import { PilotItem } from "./PilotItem";
 import { AddLineMenu } from "./AddLineMenu";
-import { addLine } from "../store/slices/appSlice";
-import { useAppDispatch, useAppSelector } from "../store/hooks";
 import { selectDaySchedules } from "../store/selectors";
+import { useAppSelector } from "../store/hooks";
 
 interface LineProps {
   line: ScheduleLine;
@@ -81,22 +80,36 @@ const Line = function Line({ line }: LineProps) {
   );
 };
 
+// Wrapping the component in memo to prevent unnecessary rerenders
+const DayColumnHeader = memo(function DayColumnHeader({
+  weekDay,
+  weekDate,
+}: {
+  weekDay: string;
+  weekDate: string;
+}) {
+  return (
+    <Box sx={{ padding: "16px", paddingBottom: "8px" }}>
+      <Typography variant="h6" sx={{ color: "white", marginBottom: "4px" }}>
+        {weekDay}
+      </Typography>
+      <Typography variant="body2" sx={{ color: "text.secondary" }}>
+        {weekDate}
+      </Typography>
+    </Box>
+  );
+});
+
 interface DayColumnProps {
   daySchedule: DaySchedule;
   dayIndex: number;
 }
 
+// Wrapping the component in memo to prevent unnecessary rerenders
 const DayColumn = memo(function DayColumn({
   daySchedule,
   dayIndex,
 }: DayColumnProps) {
-  const dispatch = useAppDispatch();
-  const handleAddLine = useCallback(
-    (type: LineType) => {
-      dispatch(addLine({ dayIndex, type }));
-    },
-    [dispatch, dayIndex]
-  );
   return (
     <Box
       sx={{
@@ -108,14 +121,7 @@ const DayColumn = memo(function DayColumn({
         height: "100vh",
       }}
     >
-      <Box sx={{ padding: "16px", paddingBottom: "8px" }}>
-        <Typography variant="h6" sx={{ color: "white", marginBottom: "4px" }}>
-          {daySchedule.day}
-        </Typography>
-        <Typography variant="body2" sx={{ color: "text.secondary" }}>
-          {daySchedule.date}
-        </Typography>
-      </Box>
+      <DayColumnHeader weekDay={daySchedule.day} weekDate={daySchedule.date} />
 
       <Box
         sx={{
@@ -130,7 +136,7 @@ const DayColumn = memo(function DayColumn({
         ))}
 
         <Box sx={{ marginTop: "8px" }}>
-          <AddLineMenu onAddLine={handleAddLine} />
+          <AddLineMenu dayIndex={dayIndex} />
         </Box>
       </Box>
     </Box>
