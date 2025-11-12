@@ -14,14 +14,16 @@ export type LineType = 'Fly' | 'Sim' | 'Duty' | 'Ground'
 
 export interface ScheduleLine {
   id: string
+  dayId: string
   type: LineType
-  pilots: ScheduledPilot[]
+  pilotIds: string[]
 }
 
 export interface DaySchedule {
+  id: string
   day: string
   date: string
-  lines: ScheduleLine[]
+  lineIds: string[]
 }
 
 export const LINE_TYPE_COLORS: Record<LineType, string> = {

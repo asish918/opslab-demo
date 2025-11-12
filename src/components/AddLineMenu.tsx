@@ -7,13 +7,13 @@ import { useAppDispatch } from "../store/hooks";
 import { addLine } from "../store/slices/appSlice";
 
 interface AddLineMenuProps {
-  dayIndex: number;
+  dayId: string;
 }
 
 const LINE_TYPES: LineType[] = ["Fly", "Sim", "Duty", "Ground"];
 
 export const AddLineMenu = memo(function AddLineMenu({
-  dayIndex,
+  dayId,
 }: AddLineMenuProps) {
   const dispatch = useAppDispatch();
   const [isHovered, setIsHovered] = useState(false);
@@ -28,10 +28,10 @@ export const AddLineMenu = memo(function AddLineMenu({
 
   const handleLineClick = useCallback(
     (type: LineType) => {
-      dispatch(addLine({ dayIndex, type }));
+      dispatch(addLine({ dayId, type }));
       setIsHovered(false);
     },
-    [dispatch, dayIndex]
+    [dispatch, dayId]
   );
 
   return (

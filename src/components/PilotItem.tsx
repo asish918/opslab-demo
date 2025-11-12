@@ -1,14 +1,15 @@
-import { useCallback } from "react";
+import { useCallback, memo } from "react";
 import { Box, Button, TextField } from "@mui/material";
-import { useAppDispatch } from "../store/hooks";
+import { useAppDispatch, useAppSelector } from "../store/hooks";
 import { updatePilotFields } from "../store/slices/appSlice";
-import type { Pilot, ScheduledPilot, LineType } from "../types";
+import { selectScheduledPilotById, selectPilots } from "../store/selectors";
+import type { LineType } from "../types";
 import { LINE_TYPE_COLORS } from "../types";
 
 interface PilotItemProps {
-  pilot: Pilot | ScheduledPilot;
+  pilotId: string;
+  lineId: string;
   compact?: boolean;
-  lineId?: string;
   lineType?: LineType;
 }
 
@@ -17,27 +18,33 @@ const colorMap = {
   green: "#4caf50",
 } as const;
 
-export const PilotItem = function PilotItem({
-  pilot,
-  compact = false,
+export const PilotItem = memo(function PilotItem({
+  pilotId,
   lineId,
+  compact = false,
   lineType,
 }: PilotItemProps) {
   const dispatch = useAppDispatch();
+  const scheduledPilot = useAppSelector(selectScheduledPilotById(lineId, pilotId));
+  const pilots = useAppSelector(selectPilots);
+  const basePilot = pilots.find((p) => p.id === pilotId);
+
+  // If we don't have the scheduled pilot or base pilot, return null
+  if (!scheduledPilot || !basePilot) return null;
 
   const handleFieldChange = useCallback(
     (field: "startTime" | "endTime" | "remarks", value: string) => {
       if (lineId) {
         dispatch(
           updatePilotFields({
-            pilotId: pilot.id,
+            pilotId: pilotId,
             lineId,
             fields: { [field]: value },
           })
         );
       }
     },
-    [dispatch, pilot.id, lineId]
+    [dispatch, pilotId, lineId]
   );
 
   const handleStartTimeChange = useCallback(
@@ -62,7 +69,6 @@ export const PilotItem = function PilotItem({
   );
 
   if (compact && lineId) {
-    const scheduledPilot = pilot as ScheduledPilot;
     return (
       <Box
         sx={{
@@ -79,7 +85,7 @@ export const PilotItem = function PilotItem({
           sx={{
             display: "flex",
             alignItems: "center",
-            backgroundColor: colorMap[pilot.color],
+            backgroundColor: colorMap[basePilot.color],
             color: "white",
             padding: "4px 12px",
             fontSize: "0.875rem",
@@ -87,7 +93,7 @@ export const PilotItem = function PilotItem({
             borderRight: "1px solid #616161",
           }}
         >
-          <span>{pilot.name}</span>
+          <span>{basePilot.name}</span>
         </Box>
 
         {/* Start Time input */}
@@ -212,14 +218,14 @@ export const PilotItem = function PilotItem({
         sx={{
           display: "flex",
           alignItems: "center",
-          backgroundColor: colorMap[pilot.color],
+          backgroundColor: colorMap[basePilot.color],
           color: "white",
           padding: "4px 8px",
           borderRadius: "4px",
           fontSize: "0.875rem",
         }}
       >
-        <span>{pilot.name}</span>
+        <span>{basePilot.name}</span>
       </Box>
     );
   }
@@ -229,7 +235,7 @@ export const PilotItem = function PilotItem({
       sx={{
         width: "100%",
         justifyContent: "flex-start",
-        backgroundColor: colorMap[pilot.color],
+        backgroundColor: colorMap[basePilot.color],
         color: "white",
         textTransform: "none",
         padding: "8px 16px",
@@ -240,12 +246,12 @@ export const PilotItem = function PilotItem({
           cursor: "grabbing",
         },
         "&:hover": {
-          backgroundColor: colorMap[pilot.color],
+          backgroundColor: colorMap[basePilot.color],
           opacity: 0.9,
         },
       }}
     >
-      <span>{pilot.name}</span>
+      <span>{basePilot.name}</span>
     </Button>
   );
-};
+});

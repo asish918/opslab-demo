@@ -1,25 +1,36 @@
 import { memo } from "react";
 import { Box, Paper, Typography } from "@mui/material";
 import { useDroppable } from "@dnd-kit/core";
-import type { ScheduleLine, DaySchedule } from "../types";
 import { LINE_TYPE_COLORS } from "../types";
 import { PilotItem } from "./PilotItem";
 import { AddLineMenu } from "./AddLineMenu";
-import { selectDaySchedules } from "../store/selectors";
+import {
+  selectDayScheduleIds,
+  selectLineIdsByDayId,
+  selectLineById,
+  selectDayScheduleHeader,
+  selectPilotIdsByLineId,
+} from "../store/selectors";
 import { useAppSelector } from "../store/hooks";
+import { shallowEqual } from "react-redux";
 
 interface LineProps {
-  line: ScheduleLine;
+  lineId: string;
 }
 
-const Line = function Line({ line }: LineProps) {
+const Line = memo(function Line({ lineId }: LineProps) {
+  const line = useAppSelector(selectLineById(lineId));
+  // Similar to DayColumn, we use IDs to render the parent list and fetch individual pilot details inside the component
+  const pilotIds = useAppSelector(selectPilotIdsByLineId(lineId));
   const { setNodeRef, isOver } = useDroppable({
-    id: line.id,
+    id: lineId,
     data: {
       type: "line",
       line,
     },
   });
+
+  if (!line) return null;
 
   return (
     <Paper
@@ -56,7 +67,7 @@ const Line = function Line({ line }: LineProps) {
         </Typography>
       </Box>
       <Box sx={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-        {line.pilots.length === 0 ? (
+        {pilotIds.length === 0 ? (
           <Typography
             variant="body2"
             color="text.secondary"
@@ -65,12 +76,12 @@ const Line = function Line({ line }: LineProps) {
             Drop pilots here
           </Typography>
         ) : (
-          line.pilots.map((pilot) => (
+          pilotIds.map((pilotId) => (
             <PilotItem
-              key={pilot.id}
-              pilot={pilot}
+              key={pilotId}
+              pilotId={pilotId}
+              lineId={lineId}
               compact
-              lineId={line.id}
               lineType={line.type}
             />
           ))
@@ -78,38 +89,42 @@ const Line = function Line({ line }: LineProps) {
       </Box>
     </Paper>
   );
-};
+});
 
 // Wrapping the component in memo to prevent unnecessary rerenders
 const DayColumnHeader = memo(function DayColumnHeader({
-  weekDay,
-  weekDate,
+  dayId,
 }: {
-  weekDay: string;
-  weekDate: string;
+  dayId: string;
 }) {
+  const headerData = useAppSelector(
+    selectDayScheduleHeader(dayId),
+    shallowEqual
+  );
+
+  if (!headerData) return null;
+
   return (
     <Box sx={{ padding: "16px", paddingBottom: "8px" }}>
       <Typography variant="h6" sx={{ color: "white", marginBottom: "4px" }}>
-        {weekDay}
+        {headerData.day}
       </Typography>
       <Typography variant="body2" sx={{ color: "text.secondary" }}>
-        {weekDate}
+        {headerData.date}
       </Typography>
     </Box>
   );
 });
 
 interface DayColumnProps {
-  daySchedule: DaySchedule;
-  dayIndex: number;
+  dayId: string;
 }
 
 // Wrapping the component in memo to prevent unnecessary rerenders
-const DayColumn = memo(function DayColumn({
-  daySchedule,
-  dayIndex,
-}: DayColumnProps) {
+const DayColumn = memo(function DayColumn({ dayId }: DayColumnProps) {
+  // Similar to ScheduleLines, we use IDs to render the parent list and fetch individual line details inside
+  // the component
+  const lineIds = useAppSelector(selectLineIdsByDayId(dayId));
   return (
     <Box
       sx={{
@@ -121,7 +136,7 @@ const DayColumn = memo(function DayColumn({
         height: "100vh",
       }}
     >
-      <DayColumnHeader weekDay={daySchedule.day} weekDate={daySchedule.date} />
+      <DayColumnHeader dayId={dayId} />
 
       <Box
         sx={{
@@ -131,12 +146,12 @@ const DayColumn = memo(function DayColumn({
           paddingBottom: "16px",
         }}
       >
-        {daySchedule.lines.map((line) => (
-          <Line key={line.id} line={line} />
+        {lineIds.map((lineId) => (
+          <Line key={lineId} lineId={lineId as string} />
         ))}
 
         <Box sx={{ marginTop: "8px" }}>
-          <AddLineMenu dayIndex={dayIndex} />
+          <AddLineMenu dayId={dayId} />
         </Box>
       </Box>
     </Box>
@@ -145,7 +160,8 @@ const DayColumn = memo(function DayColumn({
 
 // Making the Selector specific to the component and bringing it down
 export const ScheduleLines = function ScheduleLines() {
-  const daySchedules = useAppSelector(selectDaySchedules);
+  // Use IDs to render the parent list and fetch individual day schedules inside the columns
+  const dayScheduleIds = useAppSelector(selectDayScheduleIds);
   return (
     <Box
       sx={{
@@ -156,12 +172,8 @@ export const ScheduleLines = function ScheduleLines() {
         height: "100vh",
       }}
     >
-      {daySchedules.map((daySchedule, index) => (
-        <DayColumn
-          key={daySchedule.day}
-          daySchedule={daySchedule}
-          dayIndex={index}
-        />
+      {dayScheduleIds.map((dayId) => (
+        <DayColumn key={dayId} dayId={dayId as string} />
       ))}
     </Box>
   );

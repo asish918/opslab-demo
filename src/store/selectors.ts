@@ -1,5 +1,6 @@
 import { createSelector } from '@reduxjs/toolkit'
 import type { RootState } from './store'
+import { daySchedulesAdapter, linesAdapter, scheduledPilotsAdapter } from './slices/appSlice'
 
 export const selectAppState = (state: RootState) => state.app
 export const selectPilots = createSelector(
@@ -7,10 +8,34 @@ export const selectPilots = createSelector(
   (appState) => appState.pilots
 )
 
+// Select all day schedule IDs
+export const selectDayScheduleIds = createSelector(
+  [selectAppState],
+  (appState) => daySchedulesAdapter.getSelectors().selectIds(appState.daySchedules)
+)
+
+// Select all day schedules (for backward compatibility if needed)
 export const selectDaySchedules = createSelector(
   [selectAppState],
-  (appState) => appState.daySchedules
+  (appState) => daySchedulesAdapter.getSelectors().selectAll(appState.daySchedules)
 )
+
+// Select a single day schedule by ID
+export const selectDayScheduleById = (dayId: string) =>
+  createSelector([selectAppState], (appState) =>
+    daySchedulesAdapter.getSelectors().selectById(appState.daySchedules, dayId)
+  )
+
+// Select only day and date for a day schedule (for header optimization)
+export const selectDayScheduleHeader = (dayId: string) =>
+  createSelector([selectAppState], (appState) => {
+    const daySchedule = daySchedulesAdapter.getSelectors().selectById(appState.daySchedules, dayId)
+    if (!daySchedule) return null
+    return {
+      day: daySchedule.day,
+      date: daySchedule.date,
+    }
+  })
 
 export const selectActiveId = createSelector(
   [selectAppState],
@@ -25,18 +50,32 @@ export const selectActivePilot = createSelector(
   }
 )
 
-export const selectDayScheduleByIndex = (index: number) =>
+
+// Select line IDs for a specific day
+export const selectLineIdsByDayId = (dayId: string) =>
   createSelector([selectAppState], (appState) => {
-    return appState.daySchedules[index] || null
+    const daySchedule = daySchedulesAdapter.getSelectors().selectById(appState.daySchedules, dayId)
+    return daySchedule?.lineIds || []
   })
 
+// Select a single line by ID
 export const selectLineById = (lineId: string) =>
+  createSelector([selectAppState], (appState) =>
+    linesAdapter.getSelectors().selectById(appState.lines, lineId)
+  )
+
+// Select pilot IDs for a specific line
+export const selectPilotIdsByLineId = (lineId: string) =>
   createSelector([selectAppState], (appState) => {
-    for (const daySchedule of appState.daySchedules) {
-      const line = daySchedule.lines.find((l) => l.id === lineId)
-      if (line) return line
-    }
-    return null
+    const line = linesAdapter.getSelectors().selectById(appState.lines, lineId)
+    return line?.pilotIds || []
+  })
+
+// Select a scheduled pilot by lineId and pilotId
+export const selectScheduledPilotById = (lineId: string, pilotId: string) =>
+  createSelector([selectAppState], (appState) => {
+    const scheduledPilotId = `${lineId}-${pilotId}`
+    return scheduledPilotsAdapter.getSelectors().selectById(appState.scheduledPilots, scheduledPilotId)
   })
 
 export const selectAppliedSearchQuery = createSelector(

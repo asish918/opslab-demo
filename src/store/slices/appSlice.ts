@@ -1,6 +1,6 @@
-import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
+import { createSlice, type PayloadAction, createEntityAdapter } from '@reduxjs/toolkit'
 import { mockPilots } from '../../data/mockPilots'
-import type { DaySchedule, LineType, Pilot, ScheduledPilot } from '../../types'
+import type { DaySchedule, LineType, Pilot, ScheduledPilot, ScheduleLine } from '../../types'
 
 // Helper function to get dates for the current week
 function getWeekDates(): { day: string; date: string }[] {
@@ -28,9 +28,15 @@ function getWeekDates(): { day: string; date: string }[] {
   return weekDates
 }
 
+const daySchedulesAdapter = createEntityAdapter<DaySchedule>()
+const linesAdapter = createEntityAdapter<ScheduleLine>()
+const scheduledPilotsAdapter = createEntityAdapter<ScheduledPilot>()
+
 interface AppState {
   pilots: Pilot[]
-  daySchedules: DaySchedule[]
+  daySchedules: ReturnType<typeof daySchedulesAdapter.getInitialState>
+  lines: ReturnType<typeof linesAdapter.getInitialState>
+  scheduledPilots: ReturnType<typeof scheduledPilotsAdapter.getInitialState>
   activeId: string | null
   lineIdCounter: number
   appliedSearchQuery: string
@@ -40,11 +46,17 @@ const weekDates = getWeekDates()
 
 const initialState: AppState = {
   pilots: mockPilots,
-  daySchedules: weekDates.map(({ day, date }) => ({
-    day,
-    date,
-    lines: [],
-  })),
+  daySchedules: daySchedulesAdapter.setAll(
+    daySchedulesAdapter.getInitialState(),
+    weekDates.map(({ day, date }, index) => ({
+      id: `day-${index}`,
+      day,
+      date,
+      lineIds: [],
+    }))
+  ),
+  lines: linesAdapter.getInitialState(),
+  scheduledPilots: scheduledPilotsAdapter.getInitialState(),
   activeId: null,
   lineIdCounter: 1,
   appliedSearchQuery: '',
@@ -59,25 +71,39 @@ export const appSlice = createSlice({
     },
     initializeWeek: (state) => {
       const weekDates = getWeekDates()
-      state.daySchedules = weekDates.map(({ day, date }) => ({
-        day,
-        date,
-        lines: [],
-      }))
+      daySchedulesAdapter.setAll(
+        state.daySchedules,
+        weekDates.map(({ day, date }, index) => ({
+          id: `day-${index}`,
+          day,
+          date,
+          lineIds: [],
+        }))
+      )
+      // Clear all lines and scheduled pilots when reinitializing week
+      linesAdapter.removeAll(state.lines)
+      scheduledPilotsAdapter.removeAll(state.scheduledPilots)
     },
     setActiveId: (state, action: PayloadAction<string | null>) => {
       state.activeId = action.payload
     },
-    addLine: (state, action: PayloadAction<{ dayIndex: number; type: LineType }>) => {
-      const { dayIndex, type } = action.payload
+    addLine: (state, action: PayloadAction<{ dayId: string; type: LineType }>) => {
+      const { dayId, type } = action.payload
       const newLineId = `line-${state.lineIdCounter}`
       state.lineIdCounter += 1
 
-      state.daySchedules[dayIndex].lines.push({
-        id: newLineId,
-        type,
-        pilots: [],
-      })
+      const daySchedule = state.daySchedules.entities[dayId]
+      if (daySchedule) {
+        // Add line to normalized lines state
+        linesAdapter.addOne(state.lines, {
+          id: newLineId,
+          dayId,
+          type,
+          pilotIds: [],
+        })
+        // Add line ID to daySchedule
+        daySchedule.lineIds.push(newLineId)
+      }
     },
     movePilotToLine: (
       state,
@@ -89,36 +115,49 @@ export const appSlice = createSlice({
       const pilot = state.pilots.find((p) => p.id === pilotId)
       if (!pilot) return
 
-      // Find which day contains the target line
-      const dayIndex = state.daySchedules.findIndex((daySchedule) =>
-        daySchedule.lines.some((line) => line.id === lineId)
-      )
+      // Find the target line
+      const targetLine = state.lines.entities[lineId]
+      if (!targetLine) return
 
-      if (dayIndex === -1) return
+      const dayId = targetLine.dayId
+      const daySchedule = state.daySchedules.entities[dayId]
+      if (!daySchedule) return
 
       // Update all lines in that day
-      state.daySchedules[dayIndex].lines = state.daySchedules[dayIndex].lines.map((line) => {
+      daySchedule.lineIds.forEach((id) => {
+        const line = state.lines.entities[id]
+        if (!line) return
+
         if (line.id === lineId) {
           // Check if pilot already exists in this line
-          if (line.pilots.some((p) => p.id === pilotId)) {
-            return line
+          if (line.pilotIds.includes(pilotId)) {
+            return
           }
-          // Add pilot to the line as ScheduledPilot
-          const scheduledPilot: ScheduledPilot = {
-            ...pilot,
-            startTime: '',
-            endTime: '',
-            remarks: '',
+          // Create scheduled pilot ID (using pilotId as the ID since it's unique per line)
+          const scheduledPilotId = `${lineId}-${pilotId}`
+
+          // Check if scheduled pilot already exists, if not create it
+          if (!state.scheduledPilots.entities[scheduledPilotId]) {
+            const scheduledPilot: ScheduledPilot = {
+              ...pilot,
+              id: scheduledPilotId,
+              startTime: '',
+              endTime: '',
+              remarks: '',
+            }
+            scheduledPilotsAdapter.addOne(state.scheduledPilots, scheduledPilot)
           }
-          return {
-            ...line,
-            pilots: [...line.pilots, scheduledPilot],
+
+          // Add pilot ID to the line
+          line.pilotIds.push(pilotId)
+        } else {
+          // Remove pilot from other lines in the same day
+          const scheduledPilotId = `${id}-${pilotId}`
+          line.pilotIds = line.pilotIds.filter((pId) => pId !== pilotId)
+          // Remove scheduled pilot if it exists
+          if (state.scheduledPilots.entities[scheduledPilotId]) {
+            scheduledPilotsAdapter.removeOne(state.scheduledPilots, scheduledPilotId)
           }
-        }
-        // Remove pilot from other lines in the same day
-        return {
-          ...line,
-          pilots: line.pilots.filter((p) => p.id !== pilotId),
         }
       })
     },
@@ -132,25 +171,13 @@ export const appSlice = createSlice({
     ) => {
       const { pilotId, lineId, fields } = action.payload
 
-      // Find which day contains the target line
-      const dayIndex = state.daySchedules.findIndex((daySchedule) =>
-        daySchedule.lines.some((line) => line.id === lineId)
-      )
+      // Find the scheduled pilot
+      const scheduledPilotId = `${lineId}-${pilotId}`
+      const scheduledPilot = state.scheduledPilots.entities[scheduledPilotId]
+      if (!scheduledPilot) return
 
-      if (dayIndex === -1) return
-
-      // Update the pilot fields in the specific line
-      state.daySchedules[dayIndex].lines = state.daySchedules[dayIndex].lines.map((line) => {
-        if (line.id === lineId) {
-          return {
-            ...line,
-            pilots: line.pilots.map((pilot) =>
-              pilot.id === pilotId ? { ...pilot, ...fields } : pilot
-            ),
-          }
-        }
-        return line
-      })
+      // Update the pilot fields
+      Object.assign(scheduledPilot, fields)
     },
     setAppliedSearchQuery: (state, action: PayloadAction<string>) => {
       state.appliedSearchQuery = action.payload
@@ -167,5 +194,7 @@ export const {
   updatePilotFields,
   setAppliedSearchQuery,
 } = appSlice.actions
+
+export { daySchedulesAdapter, linesAdapter, scheduledPilotsAdapter }
 export default appSlice.reducer
 
