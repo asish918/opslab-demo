@@ -1,4 +1,4 @@
-import { memo, useState } from "react";
+import { memo, useRef } from "react";
 import { Box, Button, TextField } from "@mui/material";
 import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
@@ -60,18 +60,20 @@ const PilotItem = memo(function PilotItem({ pilot }: PilotItemProps) {
 
 const SearchBar = memo(function SearchBar() {
   const dispatch = useAppDispatch();
-  const [searchInput, setSearchInput] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
 
+  // Use useRef to get the value of the input field
+  // instead of useState to avoid re-rendering the component when the value changes
   const handleSearch = () => {
+    const searchInput = inputRef.current?.value || "";
     dispatch(setAppliedSearchQuery(searchInput));
   };
 
   return (
     <Box sx={{ display: "flex", gap: "8px", marginBottom: "16px" }}>
       <TextField
+        inputRef={inputRef}
         placeholder="Search pilots..."
-        value={searchInput}
-        onChange={(e) => setSearchInput(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
             handleSearch();
