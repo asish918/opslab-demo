@@ -1,9 +1,10 @@
-import { memo, useState, useMemo } from 'react'
+import { memo } from 'react'
 import { Box, Button, TextField } from '@mui/material'
 import { useDraggable } from '@dnd-kit/core'
 import { CSS } from '@dnd-kit/utilities'
-import { useAppSelector } from '../store/hooks'
-import { selectPilots } from '../store/selectors'
+import { useAppSelector, useAppDispatch } from '../store/hooks'
+import { selectFilteredPilots, selectPilotSearchQuery } from '../store/selectors'
+import { setPilotSearchQuery } from '../store/slices/appSlice'
 import type { Pilot } from '../types'
 
 interface PilotItemProps {
@@ -55,19 +56,17 @@ const PilotItem = memo(function PilotItem({ pilot }: PilotItemProps) {
   )
 })
 
-// PilotList now subscribes directly to pilots selector
-// This means it will ONLY rerender when pilots change, not when schedules change
+// PilotList now uses memoized selector for filtered pilots
+// The filtering happens in Redux selector, which is memoized and only recalculates
+// when pilots or search query changes
 export const PilotList = memo(function PilotList() {
-  const pilots = useAppSelector(selectPilots)
-  const [searchQuery, setSearchQuery] = useState('')
+  const dispatch = useAppDispatch()
+  const filteredPilots = useAppSelector(selectFilteredPilots)
+  const searchQuery = useAppSelector(selectPilotSearchQuery)
 
-  const filteredPilots = useMemo(() => {
-    if (!searchQuery.trim()) {
-      return pilots
-    }
-    const query = searchQuery.toLowerCase()
-    return pilots.filter((pilot) => pilot.name.toLowerCase().includes(query))
-  }, [pilots, searchQuery])
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    dispatch(setPilotSearchQuery(e.target.value))
+  }
 
   return (
     <Box
@@ -84,7 +83,7 @@ export const PilotList = memo(function PilotList() {
       <TextField
         placeholder="Search pilots..."
         value={searchQuery}
-        onChange={(e) => setSearchQuery(e.target.value)}
+        onChange={handleSearchChange}
         sx={{
           marginBottom: '16px',
           '& .MuiOutlinedInput-root': {

@@ -6,6 +6,7 @@ import type { RootState } from './store'
 const selectPilotsState = (state: RootState) => state.app.pilots
 const selectDaySchedulesState = (state: RootState) => state.app.daySchedules
 const selectActiveIdState = (state: RootState) => state.app.activeId
+const selectPilotSearchQueryState = (state: RootState) => state.app.pilotSearchQuery
 
 // Memoized selectors - these will only cause rerenders when their specific part changes
 export const selectPilots = createSelector(
@@ -45,4 +46,22 @@ export const selectLineById = (lineId: string) =>
     }
     return null
   })
+
+// Memoized selector for pilot search query
+export const selectPilotSearchQuery = createSelector(
+  [selectPilotSearchQueryState],
+  (searchQuery) => searchQuery
+)
+
+// Memoized selector for filtered pilots - only recalculates when pilots or search query changes
+export const selectFilteredPilots = createSelector(
+  [selectPilotsState, selectPilotSearchQueryState],
+  (pilots, searchQuery) => {
+    if (!searchQuery.trim()) {
+      return pilots
+    }
+    const query = searchQuery.toLowerCase()
+    return pilots.filter((pilot) => pilot.name.toLowerCase().includes(query))
+  }
+)
 

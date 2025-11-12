@@ -33,6 +33,7 @@ interface AppState {
   daySchedules: DaySchedule[]
   activeId: string | null
   lineIdCounter: number
+  pilotSearchQuery: string
 }
 
 const weekDates = getWeekDates()
@@ -46,6 +47,7 @@ const initialState: AppState = {
   })),
   activeId: null,
   lineIdCounter: 1,
+  pilotSearchQuery: '',
 }
 
 export const appSlice = createSlice({
@@ -146,6 +148,9 @@ export const appSlice = createSlice({
         return line
       })
     },
+    setPilotSearchQuery: (state, action: PayloadAction<string>) => {
+      state.pilotSearchQuery = action.payload
+    },
   },
 })
 
@@ -156,6 +161,7 @@ export const {
   addLine,
   movePilotToLine,
   updatePilotFields,
+  setPilotSearchQuery,
 } = appSlice.actions
 export default appSlice.reducer
 
