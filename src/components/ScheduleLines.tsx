@@ -1,13 +1,14 @@
 import { memo, useCallback } from "react";
 import { Box, Paper, Typography } from "@mui/material";
 import { useDroppable } from "@dnd-kit/core";
-import type { ScheduleLine, DaySchedule, LineType } from "../types";
+import type { ScheduleLine, DaySchedule, LineType, Pilot } from "../types";
 import { LINE_TYPE_COLORS } from "../types";
 import { PilotItem } from "./PilotItem";
 import { AddLineMenu } from "./AddLineMenu";
 
 interface ScheduleLinesProps {
   daySchedules: DaySchedule[];
+  pilots: Pilot[];
   onAddLine: (dayIndex: number, type: LineType) => void;
 }
 
@@ -142,6 +143,7 @@ const DayColumn = memo(function DayColumn({
 
 export const ScheduleLines = memo(function ScheduleLines({
   daySchedules,
+  pilots: _pilots, // Passed as prop to force rerenders
   onAddLine,
 }: ScheduleLinesProps) {
   return (

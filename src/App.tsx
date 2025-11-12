@@ -14,7 +14,7 @@ import {
   setActiveId,
   addLine,
   movePilotToLine,
-} from "./store/slices/scheduleSlice";
+} from "./store/slices/appSlice";
 import type { LineType } from "./types";
 
 function App() {
@@ -73,8 +73,8 @@ function App() {
           overflow: "hidden",
         }}
       >
-        <PilotList pilots={pilots} />
-        <ScheduleLines daySchedules={daySchedules} onAddLine={handleAddLine} />
+        <PilotList pilots={pilots} daySchedules={daySchedules} />
+        <ScheduleLines daySchedules={daySchedules} pilots={pilots} onAddLine={handleAddLine} />
       </Box>
       <DragOverlay>
         {activePilot ? (

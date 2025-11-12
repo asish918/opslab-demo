@@ -9,7 +9,7 @@ import { store } from "./store/store.ts";
 import { scan } from "react-scan";
 
 scan({
-  enabled: false,
+  enabled: true,
 });
 
 const theme = createTheme({

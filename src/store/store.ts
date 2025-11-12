@@ -1,11 +1,9 @@
 import { configureStore } from '@reduxjs/toolkit'
-import scheduleReducer from './slices/scheduleSlice'
-import pilotsReducer from './slices/pilotsSlice'
+import appReducer from './slices/appSlice'
 
 export const store = configureStore({
   reducer: {
-    schedule: scheduleReducer,
-    pilots: pilotsReducer,
+    app: appReducer,
   },
 })
 

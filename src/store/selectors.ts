@@ -1,44 +1,42 @@
 import { createSelector } from '@reduxjs/toolkit'
 import type { RootState } from './store'
-import type { Pilot } from '../types'
 
-// Base selectors
-const selectPilotsState = (state: RootState) => state.pilots.pilots
-const selectScheduleState = (state: RootState) => state.schedule
+// Base selector - select entire app state to force rerenders
+const selectAppState = (state: RootState) => state.app
 
-// Memoized selectors
+// Memoized selectors - these will cause rerenders when any part of app state changes
 export const selectPilots = createSelector(
-  [selectPilotsState],
-  (pilots) => pilots
+  [selectAppState],
+  (appState) => appState.pilots
 )
 
 export const selectDaySchedules = createSelector(
-  [selectScheduleState],
-  (schedule) => schedule.daySchedules
+  [selectAppState],
+  (appState) => appState.daySchedules
 )
 
 export const selectActiveId = createSelector(
-  [selectScheduleState],
-  (schedule) => schedule.activeId
+  [selectAppState],
+  (appState) => appState.activeId
 )
 
 export const selectActivePilot = createSelector(
-  [selectPilotsState, selectActiveId],
-  (pilots, activeId) => {
-    if (!activeId) return null
-    return pilots.find((p) => p.id === activeId) || null
+  [selectAppState],
+  (appState) => {
+    if (!appState.activeId) return null
+    return appState.pilots.find((p) => p.id === appState.activeId) || null
   }
 )
 
 // Selector factories for specific items
 export const selectDayScheduleByIndex = (index: number) =>
-  createSelector([selectDaySchedules], (daySchedules) => {
-    return daySchedules[index] || null
+  createSelector([selectAppState], (appState) => {
+    return appState.daySchedules[index] || null
   })
 
 export const selectLineById = (lineId: string) =>
-  createSelector([selectDaySchedules], (daySchedules) => {
-    for (const daySchedule of daySchedules) {
+  createSelector([selectAppState], (appState) => {
+    for (const daySchedule of appState.daySchedules) {
       const line = daySchedule.lines.find((l) => l.id === lineId)
       if (line) return line
     }

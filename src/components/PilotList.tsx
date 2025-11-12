@@ -1,8 +1,8 @@
-import { memo } from 'react'
-import { Box, Button } from '@mui/material'
+import { memo, useState, useMemo } from 'react'
+import { Box, Button, TextField } from '@mui/material'
 import { useDraggable } from '@dnd-kit/core'
 import { CSS } from '@dnd-kit/utilities'
-import type { Pilot } from '../types'
+import type { Pilot, DaySchedule } from '../types'
 
 interface PilotItemProps {
   pilot: Pilot
@@ -55,9 +55,20 @@ const PilotItem = memo(function PilotItem({ pilot }: PilotItemProps) {
 
 interface PilotListProps {
   pilots: Pilot[]
+  daySchedules: DaySchedule[] // Passed as prop to force rerenders
 }
 
 export const PilotList = memo(function PilotList({ pilots }: PilotListProps) {
+  const [searchQuery, setSearchQuery] = useState('')
+
+  const filteredPilots = useMemo(() => {
+    if (!searchQuery.trim()) {
+      return pilots
+    }
+    const query = searchQuery.toLowerCase()
+    return pilots.filter((pilot) => pilot.name.toLowerCase().includes(query))
+  }, [pilots, searchQuery])
+
   return (
     <Box
       sx={{
@@ -65,13 +76,49 @@ export const PilotList = memo(function PilotList({ pilots }: PilotListProps) {
         height: '100vh',
         backgroundColor: '#424242',
         padding: '16px',
-        overflowY: 'auto',
+        display: 'flex',
+        flexDirection: 'column',
         borderRight: '1px solid #616161',
       }}
     >
-      {pilots.map((pilot) => (
-        <PilotItem key={pilot.id} pilot={pilot} />
-      ))}
+      <TextField
+        placeholder="Search pilots..."
+        value={searchQuery}
+        onChange={(e) => setSearchQuery(e.target.value)}
+        sx={{
+          marginBottom: '16px',
+          '& .MuiOutlinedInput-root': {
+            backgroundColor: '#303030',
+            color: 'white',
+            '& fieldset': {
+              borderColor: '#616161',
+            },
+            '&:hover fieldset': {
+              borderColor: '#9e9e9e',
+            },
+            '&.Mui-focused fieldset': {
+              borderColor: '#9c27b0',
+            },
+          },
+          '& .MuiInputBase-input': {
+            color: 'white',
+          },
+          '& .MuiInputBase-input::placeholder': {
+            color: '#9e9e9e',
+            opacity: 1,
+          },
+        }}
+      />
+      <Box
+        sx={{
+          flex: 1,
+          overflowY: 'auto',
+        }}
+      >
+        {filteredPilots.map((pilot) => (
+          <PilotItem key={pilot.id} pilot={pilot} />
+        ))}
+      </Box>
     </Box>
   )
 })

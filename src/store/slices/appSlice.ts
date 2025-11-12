@@ -1,4 +1,5 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
+import { mockPilots } from '../../data/mockPilots'
 import type { DaySchedule, LineType, Pilot, ScheduledPilot } from '../../types'
 
 // Helper function to get dates for the current week
@@ -27,7 +28,8 @@ function getWeekDates(): { day: string; date: string }[] {
   return weekDates
 }
 
-interface ScheduleState {
+interface AppState {
+  pilots: Pilot[]
   daySchedules: DaySchedule[]
   activeId: string | null
   lineIdCounter: number
@@ -35,7 +37,8 @@ interface ScheduleState {
 
 const weekDates = getWeekDates()
 
-const initialState: ScheduleState = {
+const initialState: AppState = {
+  pilots: mockPilots,
   daySchedules: weekDates.map(({ day, date }) => ({
     day,
     date,
@@ -45,10 +48,13 @@ const initialState: ScheduleState = {
   lineIdCounter: 1,
 }
 
-export const scheduleSlice = createSlice({
-  name: 'schedule',
+export const appSlice = createSlice({
+  name: 'app',
   initialState,
   reducers: {
+    setPilots: (state, action: PayloadAction<Pilot[]>) => {
+      state.pilots = action.payload
+    },
     initializeWeek: (state) => {
       const weekDates = getWeekDates()
       state.daySchedules = weekDates.map(({ day, date }) => ({
@@ -143,6 +149,13 @@ export const scheduleSlice = createSlice({
   },
 })
 
-export const { initializeWeek, setActiveId, addLine, movePilotToLine, updatePilotFields } = scheduleSlice.actions
-export default scheduleSlice.reducer
+export const {
+  setPilots,
+  initializeWeek,
+  setActiveId,
+  addLine,
+  movePilotToLine,
+  updatePilotFields,
+} = appSlice.actions
+export default appSlice.reducer
 
